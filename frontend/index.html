@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AEGIS — Purple Team Console</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#121a30; --panel2:#0e1526; --line:#22304f;
+    --ink:#e7edf7; --mut:#8aa0c2; --teal:#2dd4bf; --red:#f0506a;
+    --amber:#f5a623; --green:#34d399; --blue:#5b8cff; --purple:#a78bfa;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#15213f 0,var(--bg) 55%);
+    color:var(--ink);font-family:"Segoe UI",Tahoma,system-ui,sans-serif;min-height:100vh}
+  a{color:var(--teal)}
+  header{display:flex;align-items:center;gap:16px;padding:14px 22px;
+    border-bottom:1px solid var(--line);background:rgba(10,15,30,.7);backdrop-filter:blur(8px);
+    position:sticky;top:0;z-index:5}
+  .logo{font-size:20px;font-weight:800;letter-spacing:.5px}
+  .logo span{color:var(--purple)}
+  .sub{color:var(--mut);font-size:12px;margin-top:2px}
+  .pills{display:flex;gap:8px;margin-inline-start:auto;align-items:center;flex-wrap:wrap}
+  .pill{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
+    padding:6px 11px;border-radius:999px;font-size:12px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#64748b}
+  .dot.up{background:var(--green);animation:pulse 2s infinite}
+  .dot.down{background:var(--red)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  .btn{background:var(--teal);color:#042f2a;border:0;padding:9px 15px;border-radius:9px;
+    font-weight:700;cursor:pointer;font-size:13px;font-family:inherit;transition:.15s}
+  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.red{background:var(--red);color:#fff}
+  .btn.blue{background:var(--blue);color:#fff}
+  .btn.amber{background:var(--amber);color:#3a2800}
+  .wrap{padding:20px;max-width:1280px;margin:0 auto;display:grid;gap:16px;
+    grid-template-columns:repeat(12,1fr)}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+  .c-red{color:var(--red)} .c-blue{color:var(--blue)} .c-green{color:var(--green)}
+  .c-amber{color:var(--amber)} .c-purple{color:var(--purple)} .c-mut{color:var(--mut)}
+  .span12{grid-column:span 12}.span8{grid-column:span 8}.span6{grid-column:span 6}
+  .span4{grid-column:span 4}.span5{grid-column:span 5}.span7{grid-column:span 7}
+  @media(max-width:900px){.wrap>*{grid-column:span 12!important}}
+  .runbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+  .log{background:#070c18;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    font-family:"Consolas",monospace;font-size:12px;height:150px;overflow:auto;white-space:pre-wrap;line-height:1.55}
+  .log .ok{color:var(--green)} .log .warn{color:var(--amber)} .log .err{color:var(--red)}
+  .log .step{color:var(--teal)} .log .dim{color:#5f7399}
+  .gauge{margin-top:6px}
+  .gauge .row{display:flex;align-items:center;gap:10px;margin:12px 0}
+  .gauge .lab{width:130px;font-size:13px;color:var(--mut)}
+  .bar{flex:1;height:22px;background:#0a1324;border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative}
+  .fill{height:100%;width:0;transition:width 1s cubic-bezier(.3,1,.4,1);border-radius:7px}
+  .fill.inh{background:linear-gradient(90deg,#b91c42,var(--red))}
+  .fill.res{background:linear-gradient(90deg,#b45309,var(--amber))}
+  .val{width:42px;font-weight:800;text-align:right}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--mut);font-weight:600;font-size:11px}
+  td.mono{font-family:monospace}
+  .sev{font-size:10px;font-weight:800;padding:2px 8px;border-radius:6px;display:inline-block}
+  .sev.critical{background:#45101f;color:#ff7a93;border:1px solid #7e1d34}
+  .sev.high{background:#4a2a08;color:#ffc46b;border:1px solid #7a4a12}
+  .sev.medium{background:#13324a;color:#7fc1ff;border:1px solid #1f567e}
+  .sev.low{background:#14311f;color:#7ee0a6;border:1px solid #1f6b40}
+  .chip{display:inline-block;background:#0a1324;border:1px solid var(--line);border-radius:8px;
+    padding:6px 9px;margin:3px;font-size:12px}
+  .chip b{color:var(--teal)}
+  .verdict{font-size:26px;font-weight:900;margin:6px 0}
+  .verdict.bad{color:var(--red)} .verdict.good{color:var(--green)}
+  .xai .xrow{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}
+  .xai .xname{width:120px;color:var(--mut)}
+  .xbar{flex:1;height:10px;background:#0a1324;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+  .xbar i{display:block;height:100%;background:linear-gradient(90deg,#6d28d9,var(--purple))}
+  .muted{color:var(--mut);font-size:12px}
+  .findings li{list-style:none;padding:9px 10px;border:1px solid var(--line);border-radius:10px;
+    margin:7px 0;background:#0b1526;display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .findings .ttl{font-size:13px}
+  .findings .proof{color:var(--mut);font-size:11px;margin-top:2px}
+  ul{padding:0;margin:0}
+  .flowline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
+  .flowline b{color:var(--purple)}
+  .hint{font-size:11px;color:var(--mut);margin-top:6px}
+  .empty{color:#51637f;font-style:italic;font-size:12px;padding:8px 0}
+  .kpi{display:flex;gap:14px;flex-wrap:wrap}
+  .kpi .box{background:#0a1324;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:90px}
+  .kpi .n{font-size:20px;font-weight:800} .kpi .t{font-size:11px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo">AEGIS <span>Purple-Team Console</span></div>
+    <div class="sub">Red (418) · Blue (411) · GRC (419) — Integrated Cybersecurity Platform</div>
+  </div>
+  <div class="pills">
+    <span class="pill"><span class="dot" id="d-grc"></span>GRC</span>
+    <span class="pill"><span class="dot" id="d-red"></span>Red</span>
+    <span class="pill"><span class="dot" id="d-blue"></span>Blue</span>
+    <button class="btn ghost" onclick="resetDemo()">&#x21bb; Reset</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- scenario runner -->
+  <div class="card span12">
+    <h3>&#x1f3ac; Scenario Runner <span class="tag">attack &rarr; defend &rarr; risk</span></h3>
+    <div class="runbar">
+      <button class="btn" id="btn-all" onclick="runAll()">&#x25b6; Run Full Loop</button>
+      <span class="muted">or step by step:</span>
+      <button class="btn red"   onclick="runCampaign()">1) Red attacks</button>
+      <button class="btn blue"  onclick="autoDetect()">2) Blue auto-detects</button>
+      <button class="btn amber" onclick="approve()">3) Approve (human)</button>
+      <button class="btn ghost" onclick="exportInc()">4) Report to GRC</button>
+    </div>
+    <div class="flowline" style="margin-top:12px">
+      <b>GRC</b> &larr; criticality &rarr; <b>RED</b> &rarr; verified findings + telemetry &rarr; <b>BLUE</b> &rarr; incident &rarr; <b>GRC</b> (residual)
+    </div>
+    <div class="log" id="log" style="margin-top:12px"></div>
+  </div>
+
+  <!-- risk gauge -->
+  <div class="card span5">
+    <h3>&#x1f7e2; Risk Meter &mdash; AST-WEB-01 <span class="tag">tier-1</span></h3>
+    <div class="gauge">
+      <div class="row"><div class="lab">Inherent risk</div>
+        <div class="bar"><div class="fill inh" id="f-inh"></div></div><div class="val c-red" id="v-inh">&ndash;</div></div>
+      <div class="row"><div class="lab">Residual risk</div>
+        <div class="bar"><div class="fill res" id="f-res"></div></div><div class="val c-amber" id="v-res">&ndash;</div></div>
+    </div>
+    <div class="hint">Inherent rises when Red proves an exploit; residual drops when Blue contains it (after your approval).</div>
+    <div class="kpi" style="margin-top:14px">
+      <div class="box"><div class="n c-red" id="k-verified">0</div><div class="t">Verified vulns</div></div>
+      <div class="box"><div class="n c-blue" id="k-conf">&ndash;</div><div class="t">Detection confidence</div></div>
+      <div class="box"><div class="n c-green" id="k-f1">&ndash;</div><div class="t">AI accuracy (F1)</div></div>
+    </div>
+  </div>
+
+  <!-- blue detection -->
+  <div class="card span7">
+    <h3>&#x1f535; Blue Team &mdash; Autonomous Detection <span class="tag">ML + XAI</span></h3>
+    <div id="blue-empty" class="empty">No detection yet. Run "Red attacks", then "Blue auto-detects".</div>
+    <div id="blue-body" style="display:none">
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1;min-width:230px">
+          <div class="muted">Features the system computed itself from the logs:</div>
+          <div id="feats"></div>
+          <div class="verdict" id="verdict">&ndash;</div>
+          <div class="muted" id="contain"></div>
+        </div>
+        <div style="flex:1;min-width:230px" class="xai">
+          <div class="muted">Why this verdict? (XAI)</div>
+          <div id="xai"></div>
+          <div class="muted" id="brief" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- red findings -->
+  <div class="card span7">
+    <h3>&#x1f534; Red Team &mdash; Verified Findings <span class="tag">verification-gated</span></h3>
+    <div id="red-empty" class="empty">No attack yet. Click "Red attacks".</div>
+    <ul class="findings" id="findings"></ul>
+    <div class="flowline" id="chain" style="display:none"></div>
+  </div>
+
+  <!-- grc risk register -->
+  <div class="card span5">
+    <h3>&#x1f7e2; Risk Register <span class="tag">GRC</span></h3>
+    <table><thead><tr><th>Asset</th><th>Inherent</th><th>Residual</th></tr></thead>
+      <tbody id="risk-rows"></tbody></table>
+  </div>
+
+  <!-- ask aegis (LLM assistant) -->
+  <div class="card span12">
+    <h3>&#x1f4ac; Ask AEGIS <span class="tag">LLM assistant</span></h3>
+    <div class="muted" style="margin-bottom:8px">Ask about the current state or any concept — e.g. "explain what just happened", "summarize the GDPR controls", "what is residual risk?". (Needs the LLM enabled — see docs/LLM_SETUP.md.)</div>
+    <div style="display:flex;gap:9px;flex-wrap:wrap">
+      <input id="ask-in" type="text" placeholder="Type your question..." style="flex:1;min-width:260px;background:#0a1324;border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:10px 12px;font-family:inherit;font-size:13px">
+      <button class="btn" id="ask-btn" onclick="ask()">Ask</button>
+    </div>
+    <div id="ask-out" class="log" style="margin-top:12px;height:auto;min-height:60px;white-space:pre-wrap"></div>
+  </div>
+
+  <!-- compliance tools -->
+  <div class="card span12">
+    <h3>&#x2696; Governance Tools <span class="tag">GRC</span></h3>
+    <div class="runbar">
+      <button class="btn ghost" onclick="tool('conflicts')">Detect regulatory conflicts</button>
+      <button class="btn ghost" onclick="tool('optimize')">Optimize budget</button>
+      <button class="btn ghost" onclick="tool('bia')">Validate BIA</button>
+      <button class="btn ghost" onclick="tool('audit')">Audit log</button>
+    </div>
+    <div class="log" id="tool-out" style="margin-top:12px;height:120px"></div>
+  </div>
+
+</div>
+
+<script>
+const CFG = { grc:"http://127.0.0.1:8019", red:"http://127.0.0.1:8018", blue:"http://127.0.0.1:8011" };
+const ASSET = "AST-WEB-01";
+let lastIncident = null;
+
+const $ = id => document.getElementById(id);
+function log(msg, cls=""){ const l=$("log"); l.innerHTML += `<span class="${cls}">${msg}</span>\n`; l.scrollTop=l.scrollHeight; }
+async function api(base, path, method="GET", body=null){
+  const opt={method, headers:{"Content-Type":"application/json"}};
+  if(body) opt.body=JSON.stringify(body);
+  const r=await fetch(CFG[base]+path, opt);
+  if(!r.ok) throw new Error(`${path} -> HTTP ${r.status}`);
+  return r.json();
+}
+
+async function ping(){
+  for(const s of ["grc","red","blue"]){
+    try{ await api(s,"/health"); $("d-"+s).className="dot up"; }
+    catch{ $("d-"+s).className="dot down"; }
+  }
+}
+
+async function loadRisks(){
+  const d=await api("grc","/api/v1/grc/risks");
+  $("risk-rows").innerHTML=d.risks.map(r=>`<tr><td class="mono">${r.asset_id}</td>
+    <td class="mono c-red">${r.inherent_score}</td>
+    <td class="mono c-amber">${r.residual_score}</td></tr>`).join("");
+  const w=d.risks.find(r=>r.asset_id===ASSET);
+  if(w){
+    $("f-inh").style.width=w.inherent_score+"%"; $("v-inh").textContent=w.inherent_score;
+    $("f-res").style.width=w.residual_score+"%"; $("v-res").textContent=w.residual_score;
+  }
+}
+
+async function runCampaign(){
+  log("RED: launching verified campaign on the lab target...","step");
+  const r=await api("red","/api/v1/red/campaign","POST",
+    {target_base:"http://127.0.0.1:8099", asset_id:ASSET, push:true});
+  log(`   verified=${r.verified_count}  rejected=${r.rejected_count}  telemetry->blue=${r.telemetry_sent_to_blue}`,"ok");
+  $("red-empty").style.display="none";
+  $("k-verified").textContent=r.verified_count;
+  $("findings").innerHTML=r.findings.filter(f=>f.cwe_id!=="CWE-chain").map(f=>
+    `<li><div><div class="ttl">${f.title}</div><div class="proof">${f.proof_summary}</div></div>
+     <span class="sev ${f.severity}">${f.severity}</span></li>`).join("");
+  const chain=r.findings.find(f=>f.cwe_id==="CWE-chain");
+  if(chain){ $("chain").style.display="flex";
+    $("chain").innerHTML="&#x1f517; Attack chain: "+chain.chain_steps.map(s=>`<b>${s.technique}</b>`).join(" &rarr; "); }
+  await loadRisks();
+  log("   GRC inherent + residual risk elevated (exploit proven).","dim");
+}
+
+async function autoDetect(){
+  log("BLUE: auto-extracting features from telemetry & deciding...","step");
+  let d;
+  try{ d=await api("blue","/api/v1/blue/detect/auto","POST",{asset_id:ASSET}); }
+  catch(e){ log("   no telemetry yet - run the Red attack first.","warn"); return; }
+  $("blue-empty").style.display="none"; $("blue-body").style.display="block";
+  const f=d.features_used;
+  $("feats").innerHTML=Object.entries(f).map(([k,v])=>`<span class="chip">${k}: <b>${v}</b></span>`).join("");
+  $("verdict").textContent = d.malicious ? "\u26a0 ATTACK DETECTED" : "\u2713 Benign";
+  $("verdict").className = "verdict "+(d.malicious?"bad":"good");
+  $("k-conf").textContent=(d.confidence*100).toFixed(0)+"%";
+  const st=d.containment.status;
+  $("contain").innerHTML = `Containment: <b class="${st==='pending_approval'?'c-amber':'c-green'}">${st}</b>`
+    + (st==='pending_approval' ? ' - awaiting your approval (critical asset)' : '');
+  const xi=d.xai.contributing_features||{};
+  const top=Object.entries(xi).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,5);
+  const mx=Math.max(...top.map(t=>Math.abs(t[1])),0.001);
+  $("xai").innerHTML=top.map(([k,v])=>`<div class="xrow"><div class="xname">${k}</div>
+    <div class="xbar"><i style="width:${Math.abs(v)/mx*100}%"></i></div></div>`).join("");
+  $("brief").textContent=d.xai.summary||"";
+  log(`   verdict=${d.malicious?'MALICIOUS':'benign'}  confidence=${(d.confidence*100).toFixed(0)}%  containment=${st}`, d.malicious?"ok":"dim");
+}
+
+async function approve(){
+  log("HUMAN: approving containment...","step");
+  try{
+    const r=await api("blue","/api/v1/blue/approve/"+ASSET+"?approver=soc-lead","POST");
+    log("   containment -> "+r.status,"ok");
+    $("contain").innerHTML='Containment: <b class="c-green">contained</b> - after human approval';
+  }catch(e){ log("   nothing pending to approve (run detect first).","warn"); }
+}
+
+async function exportInc(){
+  log("BLUE: exporting incident to GRC...","step");
+  try{
+    const r=await api("blue","/api/v1/blue/export/"+ASSET,"POST");
+    lastIncident=r.incident.incident_id;
+    if(r.note){ log("   "+r.note,"warn"); }
+    else log("   incident "+lastIncident+" sent - "+r.grc_ack.message,"ok");
+    await loadRisks();
+    if(!r.note) log("   GRC residual risk recalculated (brought down).","dim");
+  }catch(e){ log("   no alert to export (run detect first).","warn"); }
+}
+
+async function runAll(){
+  $("btn-all").disabled=true;
+  $("log").innerHTML="";
+  log("==== RUNNING FULL LOOP ====","step");
+  try{
+    await api("grc","/api/v1/grc/admin/reset","POST");
+    await api("blue","/api/v1/blue/admin/reset","POST");
+    log("   reset to baseline","dim");
+    await loadRisks();          await sleep(400);
+    await runCampaign();        await sleep(700);
+    await autoDetect();         await sleep(700);
+    await approve();            await sleep(500);
+    await exportInc();
+    log("==== DONE: proven exploit -> autonomous detection -> approval -> containment -> risk recalculated ====","ok");
+  }catch(e){ log("   error: "+e.message,"err"); }
+  $("btn-all").disabled=false;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function resetDemo(){
+  try{
+    await api("grc","/api/v1/grc/admin/reset","POST");
+    await api("blue","/api/v1/blue/admin/reset","POST");
+    $("log").innerHTML=""; $("findings").innerHTML=""; $("chain").style.display="none";
+    $("red-empty").style.display="block"; $("blue-empty").style.display="block";
+    $("blue-body").style.display="none"; $("k-verified").textContent="0";
+    $("k-conf").textContent="\u2013"; lastIncident=null;
+    await loadRisks(); log("Reset to a clean slate.","ok");
+  }catch(e){ log("reset failed: "+e.message,"err"); }
+}
+
+async function tool(which){
+  const out=$("tool-out"); out.textContent="...";
+  try{
+    let r, txt;
+    if(which==="conflicts"){ r=await api("grc","/api/v1/grc/conflicts");
+      txt=`Regulatory conflicts: ${r.conflict_count}\n`+r.conflicts.map(c=>
+        `- ${c.obligation_a.uid} <-> ${c.obligation_b.uid} -> ${c.resolution}`).join("\n"); }
+    else if(which==="optimize"){ r=await api("grc","/api/v1/grc/optimize","POST",{budget:100});
+      txt=`Budget 100: buy ${r.optimal.safeguard_ids.join(", ")}\ncost=${r.optimal.total_cost}  risk_reduction=${r.optimal.total_risk_reduction}  (beats greedy by ${r.optimal_beats_greedy_by})`; }
+    else if(which==="bia"){ const ok=await api("grc","/api/v1/grc/bia/validate","POST",{rto_min:30,wrt_min:20,mtd_min:60,rpo_min:15});
+      const bad=await api("grc","/api/v1/grc/bia/validate","POST",{rto_min:50,wrt_min:40,mtd_min:60,rpo_min:15});
+      txt=`Valid case:   ${ok.message}\nInvalid case: ${bad.message}\nRecommended site: ${ok.site_recommendation.recommended_site}`; }
+    else if(which==="audit"){ r=await api("grc","/api/v1/grc/audit");
+      txt=`Audit log (${r.entries.length} entries):\n`+r.entries.slice(-8).map(e=>`[${e.seq}] ${e.actor} - ${e.action}`).join("\n"); }
+    out.textContent=txt;
+  }catch(e){ out.textContent="error: "+e.message; }
+}
+
+async function ask(){
+  const q=$("ask-in").value.trim(); if(!q) return;
+  const out=$("ask-out"); out.textContent="thinking..."; $("ask-btn").disabled=true;
+  try{
+    const r=await api("grc","/api/v1/grc/assistant","POST",{question:q});
+    out.textContent=r.answer;
+  }catch(e){ out.textContent="error: "+e.message; }
+  $("ask-btn").disabled=false;
+}
+document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&document.activeElement.id==="ask-in") ask(); });
+
+async function loadModelInfo(){
+  try{ const ev=await api("blue","/api/v1/blue/model/evaluation"); $("k-f1").textContent=ev.f1; }catch{}
+}
+
+ping(); loadRisks(); loadModelInfo(); setInterval(ping, 8000);
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+[
+  {
+    "asset_id": "AST-WEB-01",
+    "hostname": "shop.acme.lab",
+    "ip_or_url": "http://lab-target:8000",
+    "kind": "web_app",
+    "criticality_tier": 1,
+    "business_owner": "e-commerce",
+    "mtd_minutes": 60,
+    "rpo_minutes": 15,
+    "applicable_standards": [
+      "PCI-DSS",
+      "ISO27001",
+      "GDPR"
+    ],
+    "in_lab_scope": true
+  },
+  {
+    "asset_id": "AST-API-01",
+    "hostname": "api.acme.lab",
+    "ip_or_url": "http://lab-target:8000/api",
+    "kind": "api",
+    "criticality_tier": 2,
+    "business_owner": "platform",
+    "mtd_minutes": 120,
+    "rpo_minutes": 30,
+    "applicable_standards": [
+      "ISO27001",
+      "NIST-800-53"
+    ],
+    "in_lab_scope": true
+  },
+  {
+    "asset_id": "AST-LLM-01",
+    "hostname": "assistant.acme.lab",
+    "ip_or_url": "http://lab-target:8000/chat",
+    "kind": "llm_chatbot",
+    "criticality_tier": 2,
+    "business_owner": "support",
+    "mtd_minutes": 240,
+    "rpo_minutes": 60,
+    "applicable_standards": [
+      "ISO42001",
+      "GDPR",
+      "PDPL"
+    ],
+    "in_lab_scope": true
+  },
+  {
+    "asset_id": "AST-AD-01",
+    "hostname": "dc01.acme.lab",
+    "ip_or_url": "10.20.0.10",
+    "kind": "windows_ad",
+    "criticality_tier": 1,
+    "business_owner": "it-infra",
+    "mtd_minutes": 30,
+    "rpo_minutes": 5,
+    "applicable_standards": [
+      "ISO27001",
+      "NIST-800-53"
+    ],
+    "in_lab_scope": false
+  },
+  {
+    "asset_id": "AST-LNX-01",
+    "hostname": "app01.acme.lab",
+    "ip_or_url": "10.20.0.20",
+    "kind": "linux_host",
+    "criticality_tier": 3,
+    "business_owner": "platform",
+    "mtd_minutes": 480,
+    "rpo_minutes": 120,
+    "applicable_standards": [
+      "ISO27001"
+    ],
+    "in_lab_scope": false
+  },
+  {
+    "asset_id": "AST-FW-01",
+    "hostname": "fw01.acme.lab",
+    "ip_or_url": "10.20.0.1",
+    "kind": "firewall",
+    "criticality_tier": 1,
+    "business_owner": "network",
+    "mtd_minutes": 15,
+    "rpo_minutes": 5,
+    "applicable_standards": [
+      "ISO27001",
+      "NIST-800-53"
+    ],
+    "in_lab_scope": false
+  }
+]

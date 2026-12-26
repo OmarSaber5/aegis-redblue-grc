@@ -1,0 +1,75 @@
+# AEGIS — Integrated Red / Blue / GRC Cybersecurity Platform
+# One command brings up all four services on an ISOLATED bridge network (A-02).
+#   docker compose up --build
+#
+# Grade each course standalone (A-04) by setting AEGIS_MODE=standalone (peer
+# calls served from /app/fixtures); set integrated for live cross-course webhooks.
+name: aegis
+
+networks:
+  aegis-lab:
+    driver: bridge
+    internal: false   # services need PyPI only at build time; set true to fully air-gap at runtime
+
+services:
+  grc:
+    build: {context: ., dockerfile: services/grc/Dockerfile}
+    container_name: aegis-grc
+    environment:
+      AEGIS_MODE: ${AEGIS_MODE:-integrated}
+      BLUE_URL: http://blue:8000
+      RED_URL: http://red:8000
+      AEGIS_LLM_BASE_URL: ${AEGIS_LLM_BASE_URL:-}
+      AEGIS_LLM_API_KEY: ${AEGIS_LLM_API_KEY:-}
+      AEGIS_LLM_MODEL: ${AEGIS_LLM_MODEL:-}
+    ports: ["8019:8000"]
+    networks: [aegis-lab]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx;httpx.get('http://localhost:8000/health').raise_for_status()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  blue:
+    build: {context: ., dockerfile: services/blue/Dockerfile}
+    container_name: aegis-blue
+    environment:
+      AEGIS_MODE: ${AEGIS_MODE:-integrated}
+      GRC_URL: http://grc:8000
+      RED_URL: http://red:8000
+      AEGIS_LLM_BASE_URL: ${AEGIS_LLM_BASE_URL:-}
+      AEGIS_LLM_API_KEY: ${AEGIS_LLM_API_KEY:-}
+      AEGIS_LLM_MODEL: ${AEGIS_LLM_MODEL:-}
+    ports: ["8011:8000"]
+    networks: [aegis-lab]
+    depends_on: {grc: {condition: service_healthy}}
+
+  red:
+    build: {context: ., dockerfile: services/red/Dockerfile}
+    container_name: aegis-red
+    environment:
+      AEGIS_MODE: ${AEGIS_MODE:-integrated}
+      GRC_URL: http://grc:8000
+      BLUE_URL: http://blue:8000
+      LAB_URL: http://lab-target:8000
+    ports: ["8018:8000"]
+    networks: [aegis-lab]
+    depends_on:
+      grc: {condition: service_healthy}
+      lab-target: {condition: service_started}
+
+  lab-target:
+    build: {context: ., dockerfile: services/lab_target/Dockerfile}
+    container_name: aegis-lab-target
+    # DELIBERATELY VULNERABLE — never expose to a real network.
+    # No host port published by default; only reachable inside aegis-lab (A-02).
+    networks: [aegis-lab]
+
+  console:
+    image: python:3.13-slim
+    container_name: aegis-console
+    working_dir: /site
+    volumes: ["./frontend:/site:ro"]
+    command: ["python", "-m", "http.server", "8080"]
+    ports: ["8080:8080"]
+    networks: [aegis-lab]
