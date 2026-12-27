@@ -9,6 +9,9 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
   test:
     runs-on: ubuntu-latest
+    env:
+      AEGIS_MODE: standalone
+      AEGIS_FIXTURES: ${{ github.workspace }}/data/fixtures
     strategy:
       matrix: {svc: [grc, blue, red]}
     steps:
